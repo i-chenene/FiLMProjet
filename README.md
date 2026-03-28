@@ -1,115 +1,130 @@
 # FiLM — Feature-wise Linear Modulation
 
-Implémentation de [Perez et al. (2018)](https://arxiv.org/abs/1709.07871) avec une application Streamlit interactive.
-On couvre trois cas d'usage : Sort of CLEVR (Kaggle), CLEVR VQA (le vrai benchmark du papier), et du transfert de style via Conditional Instance Normalisation.
+Implementation of [Perez et al. (2017)](https://arxiv.org/abs/1709.07871) with an interactive Streamlit application covering three use cases: visual question answering on Sort-of-CLEVR and CLEVR, and artistic style transfer via Conditional Instance Normalisation.
 
-## C'est quoi FiLM ?
+![Python](https://img.shields.io/badge/Python-3.10+-blue?style=flat-square&logo=python)
+![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?style=flat-square&logo=pytorch)
+![Streamlit](https://img.shields.io/badge/Streamlit-app-FF4B4B?style=flat-square&logo=streamlit)
 
-En deep learning, on veut souvent adapter le comportement d'un réseau en fonction d'une info externe (une question, un style, une classe...). C'est le problème du **conditionnement**.
+---
 
-FiLM répond à ça avec une idée simple : au lieu de concaténer le contexte aux entrées, on le transforme en paramètres **γ** et **β** qui modifient directement les feature maps du CNN :
+## What is FiLM?
+
+A common challenge in deep learning is **conditioning** — adapting a network's behavior based on external information (a question, a style, a class label).
+
+FiLM addresses this with a simple and general idea: instead of concatenating the context to the inputs, it transforms it into scale and shift parameters **γ** and **β** that directly modulate the CNN feature maps:
 
 $$\text{FiLM}(F_{i,c}) = \gamma_{i,c} \cdot F_{i,c} + \beta_{i,c}$$
 
-- **γ** amplifie, réduit ou éteint une feature map
-- **β** décale les activations vers le haut ou le bas
-- Les deux sont produits par un petit réseau (le *FiLM generator*) à partir du contexte (ex : la question)
+- **γ** amplifies, reduces or suppresses a feature map
+- **β** shifts activations up or down
+- Both are produced by a lightweight network (the *FiLM generator*) from the conditioning input (e.g. the question)
 
-En pratique, on utilise $\gamma = 1 + \Delta\gamma$ pour que le modèle démarre proche de l'identité et ne casse pas les gradients au début de l'entraînement.
+In practice we use $\gamma = 1 + \Delta\gamma$ so the model starts close to identity and avoids gradient issues at the start of training.
 
-## Lancement
+---
+
+## Quickstart
 
 ```bash
 pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
-Tout se fait depuis l'interface pas besoin de toucher au terminal après ça.
+Everything runs from the interface — no further terminal interaction needed.
 
-## Données
+---
 
-Les données et les poids ne sont **pas dans le dépôt** (trop lourds), ils sont sur Google Drive et téléchargeables depuis l'app :
+## Data & Weights
+
+Data and model weights are **not included in the repo** (too large). They are hosted on Google Drive and can be downloaded directly from the app.
+
 **[(Google Drive)](https://drive.google.com/drive/folders/1iDCvrEsCxbZnzT8MIaPBQtsrr4NGieKj)**
 
-| Dataset | Taille | Comment l'obtenir |
-|---------|--------|-------------------|
-| Sort of CLEVR | ~200 Mo | Bouton dans l'app |
-| Style Transfer | ~400 Mo | Bouton dans l'app |
-| CLEVR VQA | ~18 Go | Manuel (voir plus bas) |
+| Dataset | Size | How to get it |
+|---|---|---|
+| Sort-of-CLEVR | ~200 MB | Button in the app |
+| Style Transfer | ~400 MB | Button in the app |
+| CLEVR VQA | ~18 GB | Manual (see below) |
 
-## Pages de l'app
+---
 
-### Sort of CLEVR
-Dataset 2D Kaggle, formes colorées, 11 classes de réponses. La question est encodée en 10 dimensions et passée au FiLM generator. On peut entraîner depuis l'app, charger un modèle pré-entraîné, et tester visuellement.
+## App Pages
+
+### Sort-of-CLEVR
+2D Kaggle dataset of colored shapes with 11 answer classes. The question is encoded in 10 dimensions and passed to the FiLM generator, which modulates the CNN feature maps. You can train from scratch, load a pretrained model, and test visually on generated scenes.
 
 ### CLEVR VQA
-Implémentation de l'architecture complète du papier. Le dataset fait ~18 Go donc on ne propose pas d'entraînement interactif — on affiche les courbes de notre propre run (~40k itérations).
+Full implementation of the paper's architecture. The dataset is ~18 GB so interactive training is not available — the app displays the learning curves from our own run (~40k iterations).
 
-Pour reproduire :
+To reproduce:
 
 ```bash
-# Prétraitement
+# Preprocess questions
 python -m clevr.scripts.preprocess_questions \
   --input_questions_json CLEVR_v1.0/questions/CLEVR_train_questions.json \
-  --output_h5_file clevr/data/train_questions.h5 --output_vocab_json clevr/data/vocab.json
+  --output_h5_file clevr/data/train_questions.h5 \
+  --output_vocab_json clevr/data/vocab.json
 
-# Extraction features ResNet101
-python -m clevr.scripts.extract_features --data-dir clevr/data/clevr --split train
+# Extract ResNet101 features
+python -m clevr.scripts.extract_features \
+  --data-dir clevr/data/clevr --split train
 
-# Entraînement
+# Train
 python -m clevr.scripts.train_model --model_type FiLM \
-  --checkpoint_path clevr/data/film_checkpoint.pth --batch_size 64 \
-  --num_iterations 100000 --loader_num_workers 0
+  --checkpoint_path clevr/data/film_checkpoint.pth \
+  --batch_size 64 --num_iterations 100000 --loader_num_workers 0
 ```
 
 ### Style Transfer
-Implémentation de [Ghiasi et al. (2017)](https://arxiv.org/pdf/1705.06830) même idée que FiLM appliquée au style via Conditional Instance Normalisation. 6 styles disponibles, inférence interactive depuis l'app.
+Implementation of [Ghiasi et al. (2017)](https://arxiv.org/pdf/1705.06830) — same FiLM conditioning idea applied to artistic style via Conditional Instance Normalisation. 6 styles available with interactive inference from the app.
 
-## Résultats
+---
 
-| Dataset | Val Accuracy |
-|---------|--------------|
-| Sort of CLEVR | ~94 % (10 epochs) |
-| CLEVR VQA (notre run, 40k iters) | ~51 % |
+## Results
 
-L'écart pour CLEVR VQA avec le papier vient surtout du `hidden_dim` réduit (256 vs 4096) et du nombre d'itérations limité.
+| Dataset | Validation Accuracy |
+|---|---|
+| Sort-of-CLEVR | ~94% (10 epochs) |
+| CLEVR VQA (our run, 40k iters) | ~51% |
 
-## Structure
+The gap with the paper on CLEVR VQA is mainly due to a reduced `hidden_dim` (256 vs 4096) and a limited number of iterations.
+
+---
+
+## Repository Structure
 
 ```
-FiLM-DL-Project/
+FiLMProjet/
 ├── app.py
 ├── pages/
 │   ├── 0_Présentation.py
 │   ├── 1_Sort_of_CLEVR.py
 │   ├── 2_CLEVR_VQA.py
 │   └── 3_Style_Transfer.py
-├── sortofclevr/          # dataset, model, train
-├── style_transfer/       # dataset, model, train
+├── sortofclevr/          # dataset, model, training
+├── style_transfer/       # dataset, model, training
 ├── clevr/
-│   ├── core/             # data, embedding, preprocess, programs, utils
-│   ├── models/           # filmed_net, film_gen, baselines, layers...
-│   ├── scripts/          # train_model, preprocess_questions, extract_features, download_clevr
-│   └── data/             # vocab, questions h5, résultats json
+│   ├── core/             # data, embedding, preprocess, utils
+│   ├── models/           # film_net, film_gen, baselines, layers
+│   ├── scripts/          # train, preprocess, extract features
+│   └── data/             # vocab, h5 questions, result logs
 ├── assets/
 └── requirements.txt
 ```
 
-## Branches
+---
 
-- `main`
-- `ilies`
-- `Valentin2`
-- `valentinpcportable`
+## References
 
-## Références
+- Perez et al. (2017) — [FiLM: Visual Reasoning with a General Conditioning Layer](https://arxiv.org/abs/1709.07871)
+- Johnson et al. (2017) — [CLEVR: A Diagnostic Dataset for Visual Reasoning](https://arxiv.org/abs/1612.06890)
+- Ghiasi et al. (2017) — [Exploring the structure of a real-time, arbitrary neural artistic stylization network](https://arxiv.org/pdf/1705.06830)
+- Original CLEVR codebase: [github.com/ethanjperez/film](https://github.com/ethanjperez/film)
 
-- Perez et al. (2018) — [FiLM: Visual Reasoning with a General Conditioning Layer](https://arxiv.org/abs/1709.07871)
-- Johnson et al. (2017) — [CLEVR: A Diagnostic Dataset](https://arxiv.org/abs/1612.06890)
-- Ghiasi et al. (2017) — [Arbitrary neural artistic stylization](https://arxiv.org/pdf/1705.06830)
-- Code original CLEVR : [github.com/ethanjperez/film](https://github.com/ethanjperez/film)
+---
 
-## Auteurs
+## Authors
 
 - **Iliès Chenene**
-- **Valentin Porlier** 
+- **Valentin Porlier**
