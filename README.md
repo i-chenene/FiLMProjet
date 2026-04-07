@@ -31,7 +31,7 @@ pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
-Everything runs from the interface — no further terminal interaction needed.
+Everything runs from the interface no further terminal interaction needed.
 
 ---
 
