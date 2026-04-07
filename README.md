@@ -10,15 +10,15 @@ Implementation of [Perez et al. (2017)](https://arxiv.org/abs/1709.07871) with a
 
 ## What is FiLM?
 
-A common challenge in deep learning is **conditioning** — adapting a network's behavior based on external information (a question, a style, a class label).
+A common challenge in deep learning is conditioning, adapting a network's behavior based on external information (a question, a style, a class label).
 
-FiLM addresses this with a simple and general idea: instead of concatenating the context to the inputs, it transforms it into scale and shift parameters **γ** and **β** that directly modulate the CNN feature maps:
+FiLM addresses this with a simple and general idea: instead of concatenating the context to the inputs, it transforms it into scale and shift parameters $\gamma$ and $\beta$ that directly modulate the CNN feature maps:
 
 $$\text{FiLM}(F_{i,c}) = \gamma_{i,c} \cdot F_{i,c} + \beta_{i,c}$$
 
-- **γ** amplifies, reduces or suppresses a feature map
-- **β** shifts activations up or down
-- Both are produced by a lightweight network (the *FiLM generator*) from the conditioning input (e.g. the question)
+- $\gamma$ amplifies, reduces or suppresses a feature map
+- $\beta$ shifts activations up or down
+- Both are produced by a lightweight network (the FiLM generator) from the conditioning input (e.g. the question)
 
 In practice we use $\gamma = 1 + \Delta\gamma$ so the model starts close to identity and avoids gradient issues at the start of training.
 
@@ -37,7 +37,7 @@ Everything runs from the interface — no further terminal interaction needed.
 
 ## Data & Weights
 
-Data and model weights are **not included in the repo** (too large). They are hosted on Google Drive and can be downloaded directly from the app.
+Data and model weights are not included in the repo (too large). They are hosted on Google Drive and can be downloaded directly from the app.
 
 **[(Google Drive)](https://drive.google.com/drive/folders/1iDCvrEsCxbZnzT8MIaPBQtsrr4NGieKj)**
 
